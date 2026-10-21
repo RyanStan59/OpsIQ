@@ -47,7 +47,16 @@ def test_local_cors_and_untrusted_origin(client):
 
 def test_openapi_lists_health_and_ticket_operations(client):
     paths = client.get("/openapi.json").json()["paths"]
-    assert set(paths) == {"/api/v1/health", "/api/v1/health/db", "/api/v1/tickets"}
+    assert set(paths) == {
+        "/api/v1/health",
+        "/api/v1/health/db",
+        "/api/v1/tickets",
+        "/api/v1/tickets/assignees",
+        "/api/v1/tickets/{ticket_id}",
+        "/api/v1/tickets/{ticket_id}/assignment",
+        "/api/v1/tickets/{ticket_id}/status",
+        "/api/v1/tickets/{ticket_id}/history",
+    }
     assert set(paths["/api/v1/tickets"]) == {"get", "post"}
 
 
@@ -62,3 +71,16 @@ def test_local_cors_allows_ticket_creation(client):
     )
     assert response.status_code == 200
     assert "POST" in response.headers["access-control-allow-methods"]
+
+
+def test_local_cors_allows_ticket_updates(client):
+    response = client.options(
+        "/api/v1/tickets/example/status",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "PATCH",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert "PATCH" in response.headers["access-control-allow-methods"]

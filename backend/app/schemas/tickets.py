@@ -1,9 +1,11 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field
+
+from app.services.ticket_lifecycle import TicketStatus, allowed_transitions
 
 
 class TicketCategory(StrEnum):
@@ -19,14 +21,6 @@ class TicketPriority(StrEnum):
     NORMAL = "normal"
     HIGH = "high"
     URGENT = "urgent"
-
-
-class TicketStatus(StrEnum):
-    OPEN = "open"
-    IN_PROGRESS = "in_progress"
-    WAITING = "waiting"
-    RESOLVED = "resolved"
-    CLOSED = "closed"
 
 
 EmailAddress = Annotated[
@@ -52,6 +46,27 @@ class TicketCreate(BaseModel):
     priority: TicketPriority = TicketPriority.NORMAL
 
 
+class AssigneeRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    full_name: str
+    active: bool
+
+
+class TicketAssignmentUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Required key: explicit null unassigns; an omitted value is a validation error.
+    assignee_id: UUID | None
+
+
+class TicketStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: TicketStatus
+
+
 class TicketRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -65,10 +80,44 @@ class TicketRead(BaseModel):
     priority: TicketPriority
     status: TicketStatus
     created_at: datetime
+    assignee_id: UUID | None = None
+    assignee: AssigneeRead | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def allowed_statuses(self) -> tuple[TicketStatus, ...]:
+        return allowed_transitions(self.status)
 
 
 class TicketListResponse(BaseModel):
     items: list[TicketRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class AssigneeListResponse(BaseModel):
+    items: list[AssigneeRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class TicketHistoryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    sequence: int
+    ticket_id: UUID
+    change_type: Literal["assignment", "status"]
+    old_value: str | None
+    new_value: str | None
+    actor_user_id: None
+    created_at: datetime
+
+
+class TicketHistoryResponse(BaseModel):
+    items: list[TicketHistoryRead]
     total: int
     limit: int
     offset: int

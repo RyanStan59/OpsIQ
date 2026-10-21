@@ -34,7 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(
         title="OpsIQ API",
-        description="Business operations platform API for service ticket intake and listing.",
+        description="Business operations API for ticket intake, assignment, and lifecycle changes.",
         version="0.1.0",
         lifespan=lifespan,
     )
@@ -42,7 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PATCH"],
         allow_headers=["Content-Type", "Accept"],
         expose_headers=["X-Request-ID"],
     )

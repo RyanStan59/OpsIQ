@@ -1,37 +1,22 @@
 """Real PostgreSQL tests. Never substitute SQLite for PostgreSQL behavior."""
 
-import os
 import uuid
 
 import pytest
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
 from app.models import Department, Role, Ticket, User
 
 pytestmark = pytest.mark.integration
 
 
-@pytest.fixture
-def db():
-    url = os.getenv("TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("Set TEST_DATABASE_URL to a migrated, disposable PostgreSQL database")
-    engine = create_engine(url)
-    with engine.connect() as connection, connection.begin() as transaction:
-        with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
-            yield session
-        transaction.rollback()
-    engine.dispose()
-
-
 def test_migration_and_connection(db):
     assert db.scalar(text("SELECT 1")) == 1
-    assert {"roles", "departments", "locations", "users", "tickets"} <= set(
+    assert {"roles", "departments", "locations", "users", "tickets", "ticket_history"} <= set(
         inspect(db.get_bind()).get_table_names()
     )
-    assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0002"
+    assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
 
 
 def test_uuid_utc_defaults_and_case_insensitive_email(db):

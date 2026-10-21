@@ -26,6 +26,40 @@ export interface Ticket extends TicketCreateInput {
   ticket_number: number;
   status: TicketStatus;
   created_at: string;
+  assignee_id: string | null;
+  assignee: TicketAssignee | null;
+  allowed_statuses: TicketStatus[];
+}
+
+export interface TicketAssignee {
+  id: string;
+  full_name: string;
+  active: boolean;
+}
+
+export interface AssigneeListResponse {
+  items: TicketAssignee[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface TicketHistoryEntry {
+  id: string;
+  sequence: number;
+  ticket_id: string;
+  change_type: 'assignment' | 'status';
+  old_value: string | null;
+  new_value: string | null;
+  actor_user_id: null;
+  created_at: string;
+}
+
+export interface TicketHistoryResponse {
+  items: TicketHistoryEntry[];
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 export interface TicketListResponse {

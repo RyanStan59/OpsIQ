@@ -1266,7 +1266,63 @@ button {
 .ticket-empty .primary-button {
   margin-top: 20px;
 }
+.ticket-editor .secondary-button {
+  margin-top: 0;
+}
+.ticket-update-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.ticket-update-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.ticket-update-form .primary-button {
+  align-self: flex-start;
+}
+.ticket-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ticket-success {
+  color: var(--accent);
+  padding-top: 16px;
+  font-size: 13px;
+}
+.ticket-history {
+  margin-top: 24px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+.ticket-history h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.ticket-history li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.ticket-history time {
+  color: var(--muted);
+}
 @media (max-width: 600px) {
+  .ticket-update-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ticket-editor .ticket-composer-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
   .ticket-page-heading {
     align-items: stretch;
   }

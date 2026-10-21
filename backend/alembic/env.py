@@ -3,7 +3,7 @@ from sqlalchemy import create_engine, pool
 from alembic import context
 from app.core.config import Settings
 from app.db.base import Base
-from app.models import Department, Location, Role, Ticket, User  # noqa: F401
+from app.models import Department, Location, Role, Ticket, TicketHistory, User  # noqa: F401
 
 target_metadata = Base.metadata
 url = Settings().database_url

@@ -8,6 +8,16 @@ from starlette.exceptions import HTTPException
 logger = logging.getLogger("opsiq.errors")
 
 
+class ApplicationError(Exception):
+    """A safe, intentional application failure, distinct from infrastructure errors."""
+
+    def __init__(self, status_code: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+
+
 def error_response(request: Request, status: int, code: str, message: str) -> JSONResponse:
     request_id = getattr(request.state, "request_id", "unavailable")
     return JSONResponse(
@@ -18,6 +28,10 @@ def error_response(request: Request, status: int, code: str, message: str) -> JS
 
 
 def register_exception_handlers(app: FastAPI) -> None:
+    @app.exception_handler(ApplicationError)
+    async def handle_application_error(request: Request, exc: ApplicationError) -> JSONResponse:
+        return error_response(request, exc.status_code, exc.code, exc.message)
+
     @app.exception_handler(HTTPException)
     async def handle_http_error(request: Request, exc: HTTPException) -> JSONResponse:
         code = "database_unavailable" if exc.status_code == 503 else f"http_{exc.status_code}"

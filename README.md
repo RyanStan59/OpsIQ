@@ -5,7 +5,7 @@ A portfolio project for the fictional **Northstar Technology Services** company.
 
 OpsIQ brings IT service work, technology assets, and operational reporting into a shared workspace. The intended audience includes service desk analysts, IT managers, department leads, business analysts, and executives.
 
-**Current release: platform foundation and first service-ticket slice (0.1.0).** Users can create and review service tickets backed by PostgreSQL. Ticket assignment and lifecycle updates, asset workflows, authentication, operational metrics, and Power BI integration remain planned. Use synthetic data only.
+**Current release: platform foundation and service-ticket workflows (0.1.0).** Users can create, review, assign, and update tickets through approved lifecycle transitions, with append-only change history backed by PostgreSQL. History actors remain null because authentication does not exist. Asset workflows, authentication, operational metrics, and Power BI integration remain planned. Use synthetic data only.
 
 ## Business problem
 
@@ -17,12 +17,13 @@ This project demonstrates requirements analysis, relational modeling, API design
 
 | Available now | Planned for later |
 | --- | --- |
-| Responsive workspace, collapsible sidebar, mobile navigation | Ticket assignment, lifecycle updates, and history |
+| Responsive workspace, collapsible sidebar, mobile navigation | Authenticated audit attribution |
 | Light/dark themes and reusable UI states | Asset ownership and inventory |
 | Tickets route plus seven honest placeholders | Authentication, permissions, and user administration |
 | Development-only live API status | CSV validation and import workflows |
 | API liveness, database readiness, ticket API, OpenAPI docs | SLA monitoring and workflow automation |
 | Ticket creation and paginated listing with safe validation | KPIs, analytics, exports, Power BI |
+| Active-user assignment, approved status transitions, unattributed history | |
 | Organization and ticket models with Alembic migrations | |
 | Compose, lockfiles, tests, lint, type checks, CI definition | Production deployment and security hardening |
 
@@ -46,7 +47,7 @@ flowchart LR
     DB -. planned curated views .-> BI[Power BI / analytics]
 ```
 
-The frontend uses a typed API client and TanStack Query for server state. FastAPI routes handle HTTP contracts; future business logic belongs in services. SQLAlchemy manages request-scoped sessions and a bounded connection pool. Alembic alone owns schema changes; the application never calls `create_all()` on startup.
+The frontend uses a typed API client and TanStack Query for server state. FastAPI routes handle HTTP contracts; ticket services own assignment and lifecycle rules. SQLAlchemy manages request-scoped sessions and a bounded connection pool. Alembic alone owns schema changes; the application never calls `create_all()` on startup.
 
 ## Repository layout
 
@@ -220,7 +221,7 @@ Unit tests do not need PostgreSQL. Integration tests require a migrated disposab
 4. **Automation and BI:** SLA rules, observable background execution, Power BI integration, and measured case-study results.
 5. **Access and release readiness:** authentication, authorization, auditability, backups, and deployment controls before shared use.
 
-The first ticket slice is implemented. See [ticket lifecycle and acceptance criteria](docs/requirements/ticket-lifecycle.md). Assignment, status transitions, history, and authentication remain future work. Do not expose operational records to multiple users before access controls exist.
+Ticket intake, assignment, approved status transitions, and unattributed history are implemented. See [ticket lifecycle and acceptance criteria](docs/requirements/ticket-lifecycle.md) and [ticket API contract](docs/api/tickets.md). Active-user choices read existing organization users; user administration remains planned. Authentication remains future work. Do not expose operational records to multiple users before access controls exist.
 
 ## Documentation and verification
 

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { apiGet, apiPost } from '../api/client';
+import { TicketEditor } from '../components/tickets/ticket-editor';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/states';
 import type {
   Ticket,
@@ -145,7 +146,15 @@ function TicketForm({
   );
 }
 
-function TicketTable({ tickets, total }: { tickets: Ticket[]; total: number }) {
+function TicketTable({
+  tickets,
+  total,
+  onManage,
+}: {
+  tickets: Ticket[];
+  total: number;
+  onManage: (ticketId: string) => void;
+}) {
   return (
     <section className="ticket-list-section" aria-labelledby="ticket-list-title">
       <div className="ticket-list-heading">
@@ -161,7 +170,9 @@ function TicketTable({ tickets, total }: { tickets: Ticket[]; total: number }) {
               <th scope="col">Category</th>
               <th scope="col">Priority</th>
               <th scope="col">Status</th>
+              <th scope="col">Assignee</th>
               <th scope="col">Created</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -186,12 +197,25 @@ function TicketTable({ tickets, total }: { tickets: Ticket[]; total: number }) {
                   </span>
                 </td>
                 <td>
+                  {ticket.assignee?.full_name ?? 'Unassigned'}
+                  {ticket.assignee && !ticket.assignee.active ? ' (inactive)' : ''}
+                </td>
+                <td>
                   <time dateTime={ticket.created_at}>
                     {new Intl.DateTimeFormat(undefined, {
                       dateStyle: 'medium',
                       timeStyle: 'short',
                     }).format(new Date(ticket.created_at))}
                   </time>
+                </td>
+                <td>
+                  <button
+                    className="text-button"
+                    onClick={() => onManage(ticket.id)}
+                    aria-label={`Manage ${formatTicketNumber(ticket.ticket_number)}`}
+                  >
+                    Manage
+                  </button>
                 </td>
               </tr>
             ))}
@@ -205,6 +229,7 @@ function TicketTable({ tickets, total }: { tickets: Ticket[]; total: number }) {
 export function TicketsPage() {
   const queryClient = useQueryClient();
   const [formOpen, setFormOpen] = useState(false);
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const ticketsQuery = useQuery({
     queryKey: ticketQueryKey,
     queryFn: ({ signal }) => apiGet<TicketListResponse>('tickets?limit=50', signal),
@@ -223,7 +248,7 @@ export function TicketsPage() {
       <div className="page-heading ticket-page-heading">
         <div>
           <h1>Service tickets</h1>
-          <p>Capture requests and review the latest service work.</p>
+          <p>Capture requests, assign owners, and move service work forward.</p>
         </div>
         <button className="primary-button" onClick={() => setFormOpen(true)}>
           <Plus size={17} />
@@ -243,6 +268,13 @@ export function TicketsPage() {
         />
       )}
 
+      {selectedTicketId && (
+        <TicketEditor
+          key={selectedTicketId}
+          ticketId={selectedTicketId}
+          onClose={() => setSelectedTicketId(null)}
+        />
+      )}
       {ticketsQuery.isPending && <LoadingState label="Loading service tickets…" />}
       {ticketsQuery.isError && (
         <ErrorState
@@ -265,7 +297,11 @@ export function TicketsPage() {
         </div>
       )}
       {ticketsQuery.isSuccess && ticketsQuery.data.total > 0 && (
-        <TicketTable tickets={ticketsQuery.data.items} total={ticketsQuery.data.total} />
+        <TicketTable
+          tickets={ticketsQuery.data.items}
+          total={ticketsQuery.data.total}
+          onManage={setSelectedTicketId}
+        />
       )}
     </>
   );

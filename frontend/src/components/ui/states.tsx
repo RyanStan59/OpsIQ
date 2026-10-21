@@ -16,7 +16,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
       <CircleAlert size={18} />
       <span>{message}</span>
       {onRetry && (
-        <button className="text-button" onClick={onRetry}>
+        <button className="text-button" type="button" onClick={onRetry}>
           Try again
         </button>
       )}

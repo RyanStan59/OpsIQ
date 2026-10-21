@@ -1,4 +1,4 @@
-# Initialization verification
+# Verification record
 
 Executed on **October 14, 2026**, Windows PowerShell, in this repository. Results distinguish code checks from infrastructure that could not be exercised.
 
@@ -65,3 +65,35 @@ Temporary local preview servers were used for smoke verification and stopped aft
 - Local HTTP smoke check: frontend returned 200 and `/api/v1/health` returned 200. `/api/v1/health/db` and `GET /api/v1/tickets` returned safe 503 responses because PostgreSQL was unavailable.
 - `docker compose build` could not connect to `dockerDesktopLinuxEngine`; the ticket migration and PostgreSQL integration tests remain unverified against a live database.
 - Frontend and API development servers are running at `http://127.0.0.1:5173/tickets` and `http://127.0.0.1:8000` for this session.
+
+## Ticket assignment and lifecycle verification (October 21, 2026)
+
+The project owner explicitly approved the transition table, active-user assignment/unassignment rules (including closed-ticket restrictions), and null actor representation in this chat on October 21. Existing uncommitted implementation was inspected and completed; no commit or push was made. The separate asset requirements draft was not changed.
+
+### Executed checks
+
+| Check | Evidence | Result |
+| --- | --- | --- |
+| Full project check with database enabled | `powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1 check`, with `TEST_DATABASE_URL` targeting the isolated test cluster | Passed, exit 0 |
+| Backend tests | Full runner executes `pytest` | **78 passed, 0 skipped**: 35 non-integration tests and 43 PostgreSQL integration cases |
+| Frontend tests | Full runner executes `npm run test` | **18 passed**, 4 files |
+| Backend quality | Ruff lint/format and mypy via full runner | Passed; 23 application files type-checked |
+| Frontend quality | ESLint, Prettier, TypeScript and Vite production build via full runner | Passed |
+| Migration/model parity | `alembic upgrade head`, `alembic check` | Head `0003`; no pending model operations |
+| Migration preservation | Fresh database upgraded to `0002`; inserted synthetic organization records and ticket, then upgraded to head | Original ticket fields/UUID/number/timestamp and organization records preserved; assignee null; no fabricated history |
+| Slice rollback/reapply | Created synthetic assignment/history, then `alembic downgrade 0002` and `alembic upgrade head` in separate migration-test database | Intake preserved; assignment/history additions removed and recreated without backfill |
+| Full migration round trip | `alembic downgrade base`, `alembic upgrade head`, `alembic check` on disposable migration-test database | Passed |
+| Diff whitespace | `git diff --check` | Passed |
+
+PostgreSQL coverage includes all 25 status pairs through HTTP, active/inactive/unknown assignees, unassignment/reassignment/no-op behavior, minimal assignee response fields, FK restrictions, null actor enforcement, append-only UPDATE/DELETE/TRUNCATE rejection, history pagination, and atomic rollback when history insertion fails. Independent connections verify assignment and status requests recheck a ticket after a concurrent close, and assignment rejects a user deactivated while waiting for its lock.
+
+Frontend checks cover pending/error/success states, successful list/detail/history refresh, closed-ticket controls, inactive-user unassignment, rejected transitions with current history refresh, failed post-save reads, and active-user search/paging. Paging makes users beyond the first 50 results reachable even when names repeat. Retry and page controls do not submit assignment forms.
+
+### Environment and limits
+
+- Tests used installed **PostgreSQL 17.6**, running in a newly initialized temporary cluster bound to `127.0.0.1:55439`. Only synthetic test databases `opsiq_ticket_test` and `opsiq_ticket_migration` were used; existing application databases were untouched. The local throwaway cluster used trust authentication; this is not application authentication or a deployment configuration.
+- Sandbox file/loopback restrictions prevented cluster startup/connections. Approved elevated commands initialized the temporary cluster and ran database checks. No application security setting was weakened.
+- An initial full run without database configuration passed 35 backend tests and skipped 41 integration cases; those skips were superseded by the final database-enabled run, after two concurrency cases were added. One intermediate full run stopped at formatting of the added test; formatting was corrected before the final passing run.
+- Docker's Linux engine remained unavailable. The repository's **PostgreSQL 18 Compose/CI target**, container build/startup, and remote CI were not verified by this PostgreSQL 17 run. Historical Docker blockers above remain relevant; historical statements that no live PostgreSQL tests ran are superseded for this slice.
+- No new interactive browser smoke test was performed. UI evidence is component testing plus production build; no end-to-end browser or production-readiness claim is made.
+- Temporary PostgreSQL is stopped after verification. Integration tests need a running disposable PostgreSQL database and `TEST_DATABASE_URL` when rerun; no permanent test environment configuration was added.

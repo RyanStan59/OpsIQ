@@ -41,7 +41,7 @@ flowchart TB
 
 The engine uses `pool_pre_ping`, a 5-connection pool, up to 5 overflow connections, a 5-second pool wait, a 3-second connection timeout, and a 5-second statement timeout. Sessions set the PostgreSQL timezone to UTC. Pool limits apply per process.
 
-Routes contain HTTP concerns and validate request/response contracts. The ticket service owns create/list queries and explicit transaction commits. `analytics/` will own analytical calculations; `automation/` will own rule execution. No scheduler or job runner has been selected.
+Routes contain HTTP concerns and validate request/response contracts. The ticket service owns intake, reads, assignment, lifecycle validation, atomic history writes, and explicit transaction commits. `analytics/` will own analytical calculations; `automation/` will own rule execution. No scheduler or job runner has been selected.
 
 ## Health and errors
 
@@ -54,7 +54,7 @@ Database readiness does not validate migration state. Compose runs `alembic upgr
 
 Errors use `{ "error": { "code", "message", "request_id" } }`. Responses carry a generated `X-Request-ID`; application request logs contain method, path, status, duration, and the same identifier. Logs avoid query strings, submitted values, and raw connection exceptions. Unexpected failures log the exception class; detailed diagnostics should be added in a controlled development environment when needed.
 
-OpenAPI is generated at `/openapi.json`; Swagger UI is at `/docs`. Unknown routes use the structured 404 response. CORS permits configured local origins and GET/POST requests for health checks and ticket intake.
+OpenAPI is generated at `/openapi.json`; Swagger UI is at `/docs`. Unknown routes use the structured 404 response. CORS permits configured local origins and GET/POST/PATCH requests for health checks and ticket workflows.
 
 ## Organization model
 
@@ -93,9 +93,15 @@ All primary keys are UUIDs, generated in Python for ORM writes or by PostgreSQL 
 
 There are no password or authentication fields. Roles represent organization reference data, not an implemented authorization system. User records, including emails, will require input validation and access controls when CRUD is introduced.
 
-## Ticket intake
+## Ticket intake, assignment, and lifecycle
 
-`tickets` stores a generated integer ticket number, requester name and email, summary, description, category, priority, status, and creation timestamp. PostgreSQL generates both UUID identity and ticket number. Database checks constrain category, priority, and status values. The API starts each ticket as `open`; assignment and status transitions are not implemented. Requester information in examples and local use must be synthetic until access controls and retention requirements are defined.
+`tickets` stores a generated integer ticket number, requester name and email, summary, description, category, priority, status, creation timestamp, and nullable indexed `assignee_id` referencing `users.id` with restricted deletion. PostgreSQL generates UUID identity and ticket number. Database checks constrain category, priority, and status values. The API starts each ticket as `open` and unassigned. Requester information in examples and local use must be synthetic until access controls and retention requirements are defined.
+
+The ticket service owns active-user assignment validation and the approved transition map. PATCH operations lock the ticket row and refresh it before validation, serializing competing writers. Assignment additionally locks the selected user against deactivation/deletion until commit. Read schemas expose only user UUID, full name, and active flag. `allowed_statuses` comes from the backend transition map so the frontend does not duplicate business rules.
+
+Migration `0003` adds `ticket_history`: event UUID, UTC creation timestamp, identity sequence, ticket FK, change type, previous/new values, and nullable actor FK. Assignment values are UUID-string snapshots; status values are checked enum strings. The ticket change and event insert share one transaction. Same-assignment requests produce no event; invalid transitions and failed transactions produce none. A PostgreSQL trigger blocks history updates/deletes/truncation; a restrictive ticket FK prevents implicit history loss.
+
+History actors are always null, enforced by a check constraint. There is no authentication or invented system actor. This history is not an authenticated audit trail. A future authentication slice must explicitly migrate the actor contract. See [lifecycle requirements](../requirements/ticket-lifecycle.md) and [API contract](../api/tickets.md).
 
 ## Development topology
 
