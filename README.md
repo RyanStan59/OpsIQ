@@ -232,4 +232,4 @@ Ticket intake, assignment, approved status transitions, and unattributed history
 - [Test strategy](docs/testing/test-strategy.md)
 - [Executed verification and remaining environment limits](docs/testing/verification.md)
 
-GitHub Actions is configured but cannot run remotely until this repository has a GitHub remote and is pushed. Git author identity is not configured in this workspace, so initialization does not invent an author or create a commit.
+GitHub Actions runs on every push and pull request. Its workflow checks the frontend and backend, exercises PostgreSQL integration tests and migration round trips, and builds the production frontend. See [workflow runs](https://github.com/RyanStan59/OpsIQ/actions/workflows/ci.yml) and the [verification record](docs/testing/verification.md) for current results and environment limits. A production deployment is not configured; use synthetic data only.

@@ -1,5 +1,15 @@
 # Verification record
 
+## Current status (October 27, 2026)
+
+- Before this documentation refresh, local `main` was clean and matched `origin/main` at commit `428d81710aec476b5a0fef27265f2081b44c0611`.
+- GitHub Actions run [#2](https://github.com/RyanStan59/OpsIQ/actions/runs/39688734048), on that commit, completed successfully for both backend and frontend. Backend CI brought up PostgreSQL 18, passed Alembic upgrade/parity checks and the full pytest suite, then passed downgrade-to-base and upgrade-to-head. Frontend lint, formatting, typecheck, tests, and production build all passed.
+- Local `powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1 check` passed on October 27: backend lint/format/type checks passed; 35 backend tests passed and 43 PostgreSQL integration cases skipped because no disposable local test database was configured; all 18 frontend tests passed, along with lint, formatting, typecheck, and production build.
+- Docker Compose could not connect to Docker Desktop's Linux engine on this machine, so local Compose startup is not verified. The successful CI PostgreSQL service and October 21 temporary-cluster verification cover database tests and migrations, but do not prove local Compose behavior.
+- GitHub reports this repository as private. No public demo or production deployment is configured.
+
+The dated entries below are historical. Earlier statements that no remote existed or CI had not run were true at the time and are superseded by this current status.
+
 Executed on **October 14, 2026**, Windows PowerShell, in this repository. Results distinguish code checks from infrastructure that could not be exercised.
 
 ## Passed
