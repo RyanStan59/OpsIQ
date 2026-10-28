@@ -51,7 +51,7 @@ export interface TicketHistoryEntry {
   change_type: 'assignment' | 'status';
   old_value: string | null;
   new_value: string | null;
-  actor_user_id: null;
+  actor_user_id: string | null;
   created_at: string;
 }
 

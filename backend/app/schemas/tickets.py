@@ -112,7 +112,7 @@ class TicketHistoryRead(BaseModel):
     change_type: Literal["assignment", "status"]
     old_value: str | None
     new_value: str | None
-    actor_user_id: None
+    actor_user_id: UUID | None
     created_at: datetime
 
 

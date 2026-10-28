@@ -1,9 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetCsrfToken, setCsrfToken } from '../api/client';
 import { TicketsPage } from './tickets';
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => setCsrfToken('synthetic-csrf-for-isolated-ticket-tests'));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetCsrfToken();
+});
 
 function jsonResponse(body: unknown) {
   return { ok: true, json: async () => body };

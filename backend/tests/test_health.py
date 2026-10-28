@@ -50,6 +50,10 @@ def test_openapi_lists_health_and_ticket_operations(client):
     assert set(paths) == {
         "/api/v1/health",
         "/api/v1/health/db",
+        "/api/v1/auth/login",
+        "/api/v1/auth/me",
+        "/api/v1/auth/logout",
+        "/api/v1/auth/csrf",
         "/api/v1/tickets",
         "/api/v1/tickets/assignees",
         "/api/v1/tickets/{ticket_id}",

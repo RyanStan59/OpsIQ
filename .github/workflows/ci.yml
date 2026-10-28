@@ -67,6 +67,5 @@ jobs:
       - run: uv run --frozen alembic upgrade head
       - run: uv run --frozen alembic check
       - run: uv run --frozen pytest
-      # Safe only on this disposable CI database; exercise both migration directions.
-      - run: uv run --frozen alembic downgrade base
-      - run: uv run --frozen alembic upgrade head
+      # test_auth_migrations owns fresh disposable databases for round trips and verifies
+      # downgrade refuses to erase authenticated history. Do not downgrade the populated DB.

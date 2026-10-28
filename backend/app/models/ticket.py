@@ -54,7 +54,6 @@ class TicketHistory(IdentityTimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("change_type IN ('assignment', 'status')", name="change_type_valid"),
         CheckConstraint("old_value IS DISTINCT FROM new_value", name="actual_change"),
-        CheckConstraint("actor_user_id IS NULL", name="actor_unattributed"),
         CheckConstraint(
             "change_type <> 'status' OR (old_value IS NOT NULL AND new_value IS NOT NULL "
             "AND old_value IN ('open', 'in_progress', 'waiting', 'resolved', 'closed') "
@@ -69,5 +68,5 @@ class TicketHistory(IdentityTimestampMixin, Base):
     change_type: Mapped[str] = mapped_column(String(20))
     old_value: Mapped[str | None] = mapped_column(String(36))
     new_value: Mapped[str | None] = mapped_column(String(36))
-    # No authenticated identity exists. A later auth slice must explicitly change this contract.
+    # Legacy rows stay null; a migration-owned trigger requires actors on new INSERTs.
     actor_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))

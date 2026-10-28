@@ -16,7 +16,7 @@ def test_migration_and_connection(db):
     assert {"roles", "departments", "locations", "users", "tickets", "ticket_history"} <= set(
         inspect(db.get_bind()).get_table_names()
     )
-    assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+    assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
 
 
 def test_uuid_utc_defaults_and_case_insensitive_email(db):

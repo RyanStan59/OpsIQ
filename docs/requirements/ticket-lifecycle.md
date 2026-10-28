@@ -2,11 +2,11 @@
 
 ## Scope
 
-Current slices support ticket intake, recent-ticket listing, assignment, validated status transitions, and append-only assignment/status history. Tickets start open and unassigned. General edits, comments, authentication, SLA tracking, metrics, and assets remain outside this slice.
+Current slices support ticket intake, recent-ticket listing, assignment, validated status transitions, and append-only assignment/status history. Authenticated users access ticket routes; new history events record the acting user, while existing unattributed events remain null. Tickets start open and unassigned. General edits, comments, SLA tracking, metrics, and assets remain outside this slice.
 
 **Approval record — October 21, 2026:** After reviewing the transition table, assignment rules (including the closed-ticket restriction and no-op assignment behavior), and null actor representation for history, the project owner replied “approve all 3” in this task. This records approval of this demo workflow; it does not claim validation by other stakeholders.
 
-All scenario records must be synthetic. The application has no authentication or authorization, so do not put real requester details in it or expose it for shared use.
+All scenario records must be synthetic. Authentication protects ticket routes, but all provisioned active users currently share the same ticket capabilities. Do not use real requester details or treat this demo as production-ready.
 
 ## Intake fields
 
@@ -49,7 +49,7 @@ Reopening a resolved ticket returns it to in progress. Closed tickets are termin
 
 - Each successful change appends one record: event UUID, sequence, ticket UUID, change type (`assignment` or `status`), previous/new values, UTC timestamp, and nullable `actor_user_id`.
 - Assignment values are UUID strings or null; status values are status strings. Historical assignment IDs are snapshots, not mutable user profiles.
-- **Actor is always `null`.** UI labels history **“Unattributed — authentication unavailable.”** The API rejects actor fields in update requests; PostgreSQL also enforces null actors. No system account, requester, or selected assignee is treated as an actor.
+- New history rows require the authenticated user's ID. The API rejects actor fields in update requests; PostgreSQL rejects null actors on new inserts. Existing null-actor rows remain readable and unmodified. No system account, requester, or selected assignee is treated as an actor.
 - Ticket change and history insert commit in the same transaction. Failed validation, disallowed transitions, and rolled-back database writes add no history.
 - Ticket row locks serialize concurrent changes. Assignee validation holds a shared user row lock through commit, preventing concurrent deactivation/deletion during assignment.
 - History is ordered by descending database-generated sequence, including when timestamps tie. Timestamps use PostgreSQL transaction time. The UI shows the latest 10 entries; the API supports bounded pagination.
