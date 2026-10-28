@@ -5,6 +5,43 @@ const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api
 
 export const apiDocsUrl = `${baseUrl.replace(/\/api\/v1$/, '')}/docs`;
 
+// Memory only. Never store passwords, session credentials, or CSRF tokens in web storage.
+let csrfToken: string | null = null;
+let csrfRequest: Promise<string> | null = null;
+let authGeneration = 0;
+export function resetCsrfToken() {
+  authGeneration += 1;
+  csrfToken = null;
+  csrfRequest = null;
+}
+export function setCsrfToken(token: string) {
+  csrfToken = token;
+}
+export async function getCsrfToken(): Promise<string> {
+  if (csrfToken) return csrfToken;
+  if (!csrfRequest) {
+    const generation = authGeneration;
+    csrfRequest = apiGet<{ csrf_token: string }>('auth/csrf')
+      .then((result) => {
+        if (generation !== authGeneration) throw new Error('Session changed. Please try again.');
+        csrfToken = result.csrf_token;
+        return result.csrf_token;
+      })
+      .finally(() => {
+        if (generation === authGeneration) csrfRequest = null;
+      });
+  }
+  return csrfRequest;
+}
+
+function checkSession(response: Response, path: string) {
+  if (response.status === 401 && !path.startsWith('auth/') && !path.startsWith('health')) {
+    resetCsrfToken();
+    window.dispatchEvent(new Event('opsiq:session-expired'));
+  }
+  if (response.status === 403) resetCsrfToken();
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -41,12 +78,14 @@ async function responseError(response: Response): Promise<ApiError> {
 
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`${baseUrl}/${path.replace(/^\//, '')}`, {
+    credentials: 'include',
     headers: { Accept: 'application/json' },
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(5000)])
       : AbortSignal.timeout(5000),
   });
   if (!response.ok) {
+    checkSession(response, path);
     throw await responseError(response);
   }
   return response.json() as Promise<T>;
@@ -65,14 +104,26 @@ async function apiWrite<TResponse, TBody>(
   path: string,
   body: TBody,
 ): Promise<TResponse> {
+  const generation = authGeneration;
+  const token = await getCsrfToken();
   const response = await fetch(`${baseUrl}/${path.replace(/^\//, '')}`, {
     method,
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': token,
+    },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(10_000),
   });
+  if (!path.startsWith('auth/') && generation !== authGeneration) {
+    throw new Error('Session changed. Reload before retrying.');
+  }
   if (!response.ok) {
+    checkSession(response, path);
     throw await responseError(response);
   }
+  if (response.status === 204) return undefined as TResponse;
   return response.json() as Promise<TResponse>;
 }

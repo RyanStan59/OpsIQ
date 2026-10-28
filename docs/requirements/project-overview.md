@@ -38,9 +38,9 @@ These are scenario assumptions, not findings about a real company. The project w
 
 ## Scope of this release
 
-Implemented: application navigation and themes, versioned health API, organization and ticket models with migrations, ticket creation/list API, responsive ticket workflow, local configuration, container definitions, automated checks, and documentation.
+Implemented: application navigation and themes, versioned health and authentication APIs, organization and ticket models with migrations, ticket creation/list/assignment/lifecycle APIs, responsive ticket workflow, first-party login with server-side sessions, protected ticket endpoints, authenticated attribution for new history, local account provisioning, local configuration, container definitions, automated checks, and documentation.
 
-Not implemented: authentication, permission enforcement, organization CRUD, ticket assignment and lifecycle updates, assets, imports, reports, automation, or BI. Organization tables do not imply user administration or authorization. The development-only status indicator reports API liveness; it does not claim the database or business services are ready.
+Not implemented: role-specific permission enforcement, organization CRUD, assets, imports, reports, automation, or BI. Organization roles remain reference data and do not grant permissions; provisioned active users share ticket capabilities. The development-only status indicator reports API liveness; it does not claim the database or business services are ready.
 
 ## Nonfunctional requirements
 

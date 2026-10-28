@@ -99,6 +99,15 @@ PostgreSQL coverage includes all 25 status pairs through HTTP, active/inactive/u
 
 Frontend checks cover pending/error/success states, successful list/detail/history refresh, closed-ticket controls, inactive-user unassignment, rejected transitions with current history refresh, failed post-save reads, and active-user search/paging. Paging makes users beyond the first 50 results reachable even when names repeat. Retry and page controls do not submit assignment forms.
 
+## Authentication implementation check (October 27, 2026)
+
+- Backend Ruff lint/format and strict mypy: passed; 30 source files type-checked.
+- Backend pytest: **54 passed, 64 PostgreSQL integration cases skipped** because `TEST_DATABASE_URL` was not configured. Auth API, database integration, and migration tests still need a disposable PostgreSQL run; CI is configured to provide PostgreSQL 18.
+- Frontend ESLint and Prettier: passed. TypeScript typecheck passed after correcting one test matcher option.
+- Frontend Vitest: **37 passed**, 5 files. Production build passed.
+- `git diff --check`: passed. `make check` could not run because GNU Make is not installed in this Windows shell; equivalent available project checks were run directly.
+- Docker/CI were not run as part of this local check. No browser end-to-end or production deployment claim is made.
+
 ### Environment and limits
 
 - Tests used installed **PostgreSQL 17.6**, running in a newly initialized temporary cluster bound to `127.0.0.1:55439`. Only synthetic test databases `opsiq_ticket_test` and `opsiq_ticket_migration` were used; existing application databases were untouched. The local throwaway cluster used trust authentication; this is not application authentication or a deployment configuration.

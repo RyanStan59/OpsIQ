@@ -5,7 +5,7 @@ A portfolio project for the fictional **Northstar Technology Services** company.
 
 OpsIQ brings IT service work, technology assets, and operational reporting into a shared workspace. The intended audience includes service desk analysts, IT managers, department leads, business analysts, and executives.
 
-**Current release: platform foundation and service-ticket workflows (0.1.0).** Users can create, review, assign, and update tickets through approved lifecycle transitions, with append-only change history backed by PostgreSQL. History actors remain null because authentication does not exist. Asset workflows, authentication, operational metrics, and Power BI integration remain planned. Use synthetic data only.
+**Current release: platform foundation, service-ticket workflows, and first-party authentication (0.1.0).** Provisioned users can sign in, use server-backed sessions, and create, review, assign, and update tickets through approved lifecycle transitions. Ticket history records the authenticated actor for new changes; prior unattributed events remain intact. Role-specific permissions, asset workflows, operational metrics, and Power BI integration remain planned. Use synthetic data only.
 
 ## Business problem
 
@@ -17,13 +17,14 @@ This project demonstrates requirements analysis, relational modeling, API design
 
 | Available now | Planned for later |
 | --- | --- |
-| Responsive workspace, collapsible sidebar, mobile navigation | Authenticated audit attribution |
+| Responsive workspace, collapsible sidebar, mobile navigation | Role-specific permissions and user administration |
 | Light/dark themes and reusable UI states | Asset ownership and inventory |
-| Tickets route plus seven honest placeholders | Authentication, permissions, and user administration |
+| Tickets route plus seven honest placeholders | Public signup and password recovery |
 | Development-only live API status | CSV validation and import workflows |
 | API liveness, database readiness, ticket API, OpenAPI docs | SLA monitoring and workflow automation |
 | Ticket creation and paginated listing with safe validation | KPIs, analytics, exports, Power BI |
-| Active-user assignment, approved status transitions, unattributed history | |
+| Active-user assignment, approved status transitions, authenticated history attribution | |
+| Login, server-side sessions, CSRF/origin checks, and ticket API protection | |
 | Organization and ticket models with Alembic migrations | |
 | Compose, lockfiles, tests, lint, type checks, CI definition | Production deployment and security hardening |
 
@@ -219,15 +220,17 @@ Unit tests do not need PostgreSQL. Integration tests require a migrated disposab
 2. **Service and asset workflows:** document process rules, then implement small vertical slices with real persistence and tests.
 3. **Data quality and reporting:** CSV validation, operational definitions, SQL views, dashboards, and exports.
 4. **Automation and BI:** SLA rules, observable background execution, Power BI integration, and measured case-study results.
-5. **Access and release readiness:** authentication, authorization, auditability, backups, and deployment controls before shared use.
+5. **Access and release readiness:** role-specific authorization, auditability improvements, backups, and deployment controls before shared use.
 
-Ticket intake, assignment, approved status transitions, and unattributed history are implemented. See [ticket lifecycle and acceptance criteria](docs/requirements/ticket-lifecycle.md) and [ticket API contract](docs/api/tickets.md). Active-user choices read existing organization users; user administration remains planned. Authentication remains future work. Do not expose operational records to multiple users before access controls exist.
+Ticket intake, assignment, approved status transitions, and authenticated history attribution are implemented. See [ticket lifecycle and acceptance criteria](docs/requirements/ticket-lifecycle.md), [ticket API contract](docs/api/tickets.md), and [authentication API](docs/api/authentication.md). Active-user choices read existing organization users; user administration and role-specific permissions remain planned. All provisioned active users currently share ticket capabilities. Use only synthetic records; this project is not production-ready.
 
 ## Documentation and verification
 
 - [Project overview and stakeholders](docs/requirements/project-overview.md)
 - [Feature roadmap](docs/requirements/feature-roadmap.md)
 - [System architecture and data model](docs/architecture/system-architecture.md)
+- [Authentication API and local account setup](docs/api/authentication.md)
+- [Beginner authentication walkthrough](docs/learning/authentication-walkthrough.md)
 - [Technical decisions](docs/architecture/technical-decisions.md)
 - [Test strategy](docs/testing/test-strategy.md)
 - [Executed verification and remaining environment limits](docs/testing/verification.md)

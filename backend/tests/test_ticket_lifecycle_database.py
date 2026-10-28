@@ -10,9 +10,11 @@ from sqlalchemy import event, select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
+from app.api.auth_dependencies import current_user
 from app.core.errors import ApplicationError
 from app.db.session import get_db
 from app.models import Department, Role, Ticket, TicketHistory, User
+from app.schemas.auth import CurrentUser
 from app.services.ticket_lifecycle import TicketStatus
 from app.services.tickets import assign_ticket, change_ticket_status
 
@@ -67,14 +69,15 @@ def seed_users(db):
 
 
 @pytest.fixture
-def api(client, db):
+def api(client, db, actor):
     client.app.dependency_overrides[get_db] = lambda: db
+    client.app.dependency_overrides[current_user] = lambda: CurrentUser.model_validate(actor)
     return client
 
 
 @pytest.mark.parametrize("current", APPROVED)
 @pytest.mark.parametrize("target", APPROVED)
-def test_complete_transition_matrix(api, db, current, target):
+def test_complete_transition_matrix(api, db, actor, current, target):
     ticket = seed_ticket(db, status=current)
     ticket_id = ticket.id
     response = api.patch(f"/api/v1/tickets/{ticket_id}/status", json={"status": target})
@@ -90,14 +93,14 @@ def test_complete_transition_matrix(api, db, current, target):
         assert response.json()["allowed_statuses"] == APPROVED[target]
         assert (history[0].old_value, history[0].new_value) == (current, target)
         assert history[0].change_type == "status"
-        assert history[0].actor_user_id is None
+        assert history[0].actor_user_id == actor.id
         assert history[0].created_at.utcoffset().total_seconds() == 0
     else:
         assert response.json()["error"]["code"] == "transition_not_allowed"
         assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
 
 
-def test_assignment_reassignment_unassignment_and_history(api, db):
+def test_assignment_reassignment_unassignment_and_history(api, db, actor):
     first, second, _ = seed_users(db)
     first_id, second_id = first.id, second.id
     ticket = seed_ticket(db)
@@ -135,7 +138,7 @@ def test_assignment_reassignment_unassignment_and_history(api, db):
         (None, str(first_id)),
     ]
     assert events[0]["sequence"] > events[1]["sequence"]
-    assert all(item["actor_user_id"] is None for item in events)
+    assert all(item["actor_user_id"] == str(actor.id) for item in events)
     newest = api.get(f"{path}/history?limit=1").json()["items"][0]
     assert (newest["old_value"], newest["new_value"]) == (str(second_id), None)
 
@@ -197,7 +200,7 @@ def test_assignee_fk_and_history_retention_constraints(db):
     with pytest.raises(IntegrityError), db.begin_nested():
         ticket.assignee_id = uuid4()
         db.flush()
-    assign_ticket(db, ticket_id, first.id)
+    assign_ticket(db, ticket_id, first.id, actor_user_id=first.id)
     with pytest.raises(IntegrityError), db.begin_nested():
         db.delete(first)
         db.flush()
@@ -214,9 +217,9 @@ def test_assignee_fk_and_history_retention_constraints(db):
         "TRUNCATE ticket_history",
     ],
 )
-def test_postgres_rejects_history_mutation(db, statement):
+def test_postgres_rejects_history_mutation(db, actor, statement):
     ticket = seed_ticket(db)
-    change_ticket_status(db, ticket.id, TicketStatus.RESOLVED)
+    change_ticket_status(db, ticket.id, TicketStatus.RESOLVED, actor_user_id=actor.id)
     with pytest.raises(IntegrityError, match="append-only"), db.begin_nested():
         db.execute(text(statement))
     assert db.scalar(
@@ -224,17 +227,17 @@ def test_postgres_rejects_history_mutation(db, statement):
     ).new_value == ("resolved")
 
 
-def test_history_rejects_fabricated_actor(db):
-    active, _, _ = seed_users(db)
+@pytest.mark.parametrize("invalid_actor", [None, uuid4()])
+def test_history_rejects_missing_or_unknown_actor(db, invalid_actor):
     ticket = seed_ticket(db)
-    with pytest.raises(IntegrityError, match="actor_unattributed"), db.begin_nested():
+    with pytest.raises(IntegrityError), db.begin_nested():
         db.add(
             TicketHistory(
                 ticket_id=ticket.id,
                 change_type="status",
                 old_value="open",
                 new_value="resolved",
-                actor_user_id=active.id,
+                actor_user_id=invalid_actor,
             )
         )
         db.flush()
@@ -272,6 +275,19 @@ def test_competing_update_checks_status_after_lock_wait(database_engine, operati
     # This test needs committed rows across connections. Its synthetic rows remain only
     # in the explicitly disposable TEST_DATABASE_URL database until that DB is dropped.
     with Session(database_engine) as seed:
+        role = Role(name=f"Race role {uuid4()}")
+        department = Department(name=f"Race department {uuid4()}")
+        seed.add_all([role, department])
+        seed.flush()
+        operator = User(
+            full_name="Concurrent operator",
+            email=f"{uuid4()}@example.test",
+            role_id=role.id,
+            department_id=department.id,
+        )
+        seed.add(operator)
+        seed.flush()
+        actor_id = operator.id
         ticket_id = seed_ticket(seed, status="resolved").id
         seed.commit()
     worker_ready = Event()
@@ -286,9 +302,11 @@ def test_competing_update_checks_status_after_lock_wait(database_engine, operati
             worker_ready.set()
             try:
                 if operation == "assignment":
-                    assign_ticket(worker, ticket_id, None)
+                    assign_ticket(worker, ticket_id, None, actor_user_id=actor_id)
                 else:
-                    change_ticket_status(worker, ticket_id, TicketStatus.IN_PROGRESS)
+                    change_ticket_status(
+                        worker, ticket_id, TicketStatus.IN_PROGRESS, actor_user_id=actor_id
+                    )
             except ApplicationError as exc:
                 return exc.code
             return "unexpected_success"
@@ -307,7 +325,7 @@ def test_competing_update_checks_status_after_lock_wait(database_engine, operati
                     break
                 time.sleep(0.02)
             assert blocked, "Competing request never reached the ticket row lock"
-            change_ticket_status(owner, ticket_id, TicketStatus.CLOSED)
+            change_ticket_status(owner, ticket_id, TicketStatus.CLOSED, actor_user_id=actor_id)
         finally:
             owner.rollback()  # Also releases the lock if an assertion failed.
         expected = "ticket_closed" if operation == "assignment" else "transition_not_allowed"
@@ -339,7 +357,7 @@ def test_assignment_rechecks_user_after_concurrent_deactivation(database_engine)
             assert worker.get(User, user_id).active is True
             worker_ready.set()
             try:
-                assign_ticket(worker, ticket_id, user_id)
+                assign_ticket(worker, ticket_id, user_id, actor_user_id=user_id)
             except ApplicationError as exc:
                 return exc.code
             return "unexpected_success"

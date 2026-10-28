@@ -66,7 +66,7 @@ Each actual change and its history record commit together under a ticket row loc
 
 `change_type` is `assignment` or `status`. Assignment values contain UUID strings or null; status values contain status strings. Sequence provides deterministic ordering; gaps are expected after rolled-back transactions. `created_at` is a timezone-aware PostgreSQL transaction timestamp.
 
-Actor is always null, displayed as **“Unattributed — authentication unavailable.”** There is no actor input or history modification endpoint. Database constraints enforce null actors, distinct previous/new values, and valid status snapshots; a trigger blocks history updates/deletes/truncation. Assignment IDs remain historical snapshots. No history is backfilled for pre-migration tickets or emitted for ticket creation.
+Legacy events can have `actor_user_id: null`; new assignment/status events carry the authenticated user's ID. The API has no actor input or history modification endpoint. A database trigger rejects null actors on new inserts while leaving prior rows readable; other constraints enforce distinct previous/new values and valid status snapshots, and a trigger blocks history updates/deletes/truncation. Assignment IDs remain historical snapshots. No history is backfilled for pre-migration tickets or emitted for ticket creation. See [authentication API](authentication.md).
 
 ## Errors
 

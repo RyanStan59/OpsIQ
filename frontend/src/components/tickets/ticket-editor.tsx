@@ -268,9 +268,7 @@ function TicketControls({ ticket, onClose }: { ticket: Ticket; onClose: () => vo
       )}
       <div className="ticket-history">
         <h3>Recent changes</h3>
-        <p className="ticket-note">
-          Unattributed — authentication unavailable. Latest 10 changes shown.
-        </p>
+        <p className="ticket-note">Latest 10 changes shown. Earlier changes may be unattributed.</p>
         {history.isPending && <LoadingState label="Loading change history…" />}
         {history.isError && (
           <ErrorState
@@ -286,6 +284,11 @@ function TicketControls({ ticket, onClose }: { ticket: Ticket; onClose: () => vo
             {history.data.items.map((event) => (
               <li key={event.id}>
                 <span>{historyLabel(event)}</span>
+                <small>
+                  {event.actor_user_id
+                    ? `Actor: ${event.actor_user_id}`
+                    : 'Unattributed — authentication unavailable.'}
+                </small>
                 <time dateTime={event.created_at}>
                   {new Date(event.created_at).toLocaleString()}
                 </time>

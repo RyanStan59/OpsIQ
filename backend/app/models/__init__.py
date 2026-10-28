@@ -1,4 +1,15 @@
 from app.models.organization import Department, Location, Role, User
 from app.models.ticket import Ticket, TicketHistory
 
-__all__ = ["Department", "Location", "Role", "Ticket", "TicketHistory", "User"]
+__all__ = [
+    "AuthSession",
+    "AuthThrottle",
+    "Credential",
+    "Department",
+    "Location",
+    "Role",
+    "Ticket",
+    "TicketHistory",
+    "User",
+]
+from app.models.auth import AuthSession, AuthThrottle, Credential

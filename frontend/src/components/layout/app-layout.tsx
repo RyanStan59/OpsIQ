@@ -13,8 +13,23 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTheme } from '../../hooks/use-theme';
 import { navigation } from '../../routes/navigation';
 import { apiDocsUrl } from '../../api/client';
+import { useAuth } from '../../auth/auth-context';
 
 export function AppLayout() {
+  const auth = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  async function signOut() {
+    setSigningOut(true);
+    setLogoutError('');
+    try {
+      await auth.logout();
+    } catch {
+      setLogoutError('Could not sign out. Please try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileMenu = useRef<HTMLDialogElement>(null);
@@ -150,9 +165,19 @@ export function AppLayout() {
             >
               {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
             </button>
-            <span className="organization-avatar" title="Northstar Technology Services">
-              N
-            </span>
+            <div className="current-user">
+              <span>{auth.user?.full_name}</span>
+              <button
+                className="secondary-button"
+                disabled={signingOut}
+                onClick={() => {
+                  void signOut();
+                }}
+              >
+                {signingOut ? 'Signing out…' : 'Sign out'}
+              </button>
+              {logoutError && <span role="alert">{logoutError}</span>}
+            </div>
           </div>
         </header>
         <main id="main-content" tabIndex={-1} className="main-content">

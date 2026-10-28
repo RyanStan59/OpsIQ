@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetCsrfToken, setCsrfToken } from '../../api/client';
 import { TicketsPage } from '../../pages/tickets';
 import type { Ticket, TicketAssignee, TicketHistoryEntry } from '../../types/api';
 
@@ -79,7 +80,11 @@ async function openControls() {
   return screen.findByRole('region', { name: 'Manage OPS-000042' });
 }
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => setCsrfToken('synthetic-csrf-for-isolated-ticket-tests'));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetCsrfToken();
+});
 
 describe('Ticket assignment and lifecycle controls', () => {
   it('assigns an active user, shows pending/success, and refreshes list, detail and history', async () => {

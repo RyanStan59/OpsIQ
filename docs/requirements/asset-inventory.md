@@ -302,7 +302,7 @@ Current inspected client supports GET/POST and current CORS allows GET/POST only
 | AI-08 | Metadata edits honor omitted-versus-null rules. Stale/concurrent writes return 409; only one mutation per expected version succeeds; failed transactions leave fields and version unchanged. |
 | AI-09 | Selectors use actual synthetic reference rows with search/paging; inactive current assignee remains visible; new inactive assignment fails; empty/failed lookup never creates fake options. |
 | AI-10 | UI refreshes affected queries after success, preserves recoverable input on failure, blocks duplicate pending submit, handles 409 reload/review, and offers permitted keyboard-accessible actions. |
-| AI-11 | Error/log contracts avoid submitted values and infrastructure details; browser PATCH preflight works only for configured origins; no authentication/permission/history claims appear in UI or documentation. |
+| AI-11 | Error/log contracts avoid submitted values and infrastructure details; browser PATCH preflight works only for configured origins; asset-specific permissions and asset history are not presented as implemented. |
 | AI-12 | Proposed asset migration/model constraints pass on disposable PostgreSQL with current coordinated migration chain; existing ticket and organization checks still pass without contract changes. |
 
 ## Focused test plan — future implementation, not executed here

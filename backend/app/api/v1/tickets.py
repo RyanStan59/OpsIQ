@@ -6,7 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.api.auth_dependencies import current_user
 from app.db.session import get_db
+from app.schemas.auth import CurrentUser
 from app.schemas.health import ErrorResponse
 from app.schemas.tickets import (
     AssigneeListResponse,
@@ -32,7 +34,8 @@ from app.services.tickets import (
 router = APIRouter(
     prefix="/tickets",
     tags=["Service tickets"],
-    responses={code: {"model": ErrorResponse} for code in (404, 409, 422, 503)},
+    dependencies=[Depends(current_user)],
+    responses={code: {"model": ErrorResponse} for code in (401, 403, 404, 409, 422, 503)},
 )
 logger = logging.getLogger("opsiq.tickets")
 
@@ -101,9 +104,10 @@ def patch_ticket_assignment(
     ticket_id: UUID,
     update: TicketAssignmentUpdate,
     db: Annotated[Session, Depends(get_db)],
+    user: Annotated[CurrentUser, Depends(current_user)],
 ) -> TicketRead:
     try:
-        return assign_ticket(db, ticket_id, update.assignee_id)
+        return assign_ticket(db, ticket_id, update.assignee_id, actor_user_id=user.id)
     except SQLAlchemyError:
         raise _database_unavailable(db) from None
 
@@ -113,9 +117,10 @@ def patch_ticket_status(
     ticket_id: UUID,
     update: TicketStatusUpdate,
     db: Annotated[Session, Depends(get_db)],
+    user: Annotated[CurrentUser, Depends(current_user)],
 ) -> TicketRead:
     try:
-        return change_ticket_status(db, ticket_id, update.status)
+        return change_ticket_status(db, ticket_id, update.status, actor_user_id=user.id)
     except SQLAlchemyError:
         raise _database_unavailable(db) from None
 

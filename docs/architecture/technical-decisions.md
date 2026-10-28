@@ -18,7 +18,7 @@ Status: accepted for the foundation. Revisit these choices when requirements pro
 | Case-insensitive unique email index | Prevents duplicate organization identities that differ only by capitalization | Full email validation and normalization belong to future create/update boundaries |
 | Explicit commits in services | Makes write transactions deliberate and failure rollback predictable | Service methods must document transaction ownership |
 | Two health endpoints | Separates process liveness from database dependency readiness | A green liveness badge does not guarantee migrated schema or business readiness |
-| No authentication in foundation | Keeps the release within scope | Do not expose this development API or real records publicly |
+| First-party authentication for ticket access | Protects business routes and attributes new ticket history | All active provisioned users currently share capabilities; role-specific authorization and production controls remain open |
 | npm lockfile + uv universal lock | Repeatable local, container, and CI dependency resolution | Updates require intentional lockfile changes and verification |
 | httpx2 for TestClient | Current Starlette deprecates its older `httpx` test-client fallback | Keep it a development-only dependency |
 | Native modal dialog on mobile | Browser-provided focus containment and Escape behavior | Test responsive navigation and focus behavior in target browsers |

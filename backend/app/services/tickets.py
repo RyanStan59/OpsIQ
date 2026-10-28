@@ -57,7 +57,12 @@ def list_assignees(db: Session, *, search: str, limit: int, offset: int) -> tupl
 
 
 def _save_change(
-    db: Session, ticket: Ticket, change_type: str, old_value: str | None, new_value: str | None
+    db: Session,
+    ticket: Ticket,
+    change_type: str,
+    old_value: str | None,
+    new_value: str | None,
+    actor_user_id: UUID,
 ) -> TicketRead:
     db.add(
         TicketHistory(
@@ -65,7 +70,7 @@ def _save_change(
             change_type=change_type,
             old_value=old_value,
             new_value=new_value,
-            actor_user_id=None,
+            actor_user_id=actor_user_id,
         )
     )
     db.flush()
@@ -75,7 +80,9 @@ def _save_change(
     return result
 
 
-def assign_ticket(db: Session, ticket_id: UUID, assignee_id: UUID | None) -> TicketRead:
+def assign_ticket(
+    db: Session, ticket_id: UUID, assignee_id: UUID | None, *, actor_user_id: UUID
+) -> TicketRead:
     ticket = get_ticket(db, ticket_id, lock=True)
     if ticket.status == TicketStatus.CLOSED:
         raise ApplicationError(409, "ticket_closed", "Closed tickets cannot change assignment.")
@@ -100,11 +107,13 @@ def assign_ticket(db: Session, ticket_id: UUID, assignee_id: UUID | None) -> Tic
     ticket.assignee_id = assignee_id
     ticket.assignee = user
     return _save_change(
-        db, ticket, "assignment", previous, str(assignee_id) if assignee_id else None
+        db, ticket, "assignment", previous, str(assignee_id) if assignee_id else None, actor_user_id
     )
 
 
-def change_ticket_status(db: Session, ticket_id: UUID, status: TicketStatus) -> TicketRead:
+def change_ticket_status(
+    db: Session, ticket_id: UUID, status: TicketStatus, *, actor_user_id: UUID
+) -> TicketRead:
     ticket = get_ticket(db, ticket_id, lock=True)
     if status not in allowed_transitions(ticket.status):
         raise ApplicationError(
@@ -112,7 +121,7 @@ def change_ticket_status(db: Session, ticket_id: UUID, status: TicketStatus) -> 
         )
     previous = ticket.status
     ticket.status = status
-    return _save_change(db, ticket, "status", previous, status)
+    return _save_change(db, ticket, "status", previous, status, actor_user_id)
 
 
 def list_ticket_history(
