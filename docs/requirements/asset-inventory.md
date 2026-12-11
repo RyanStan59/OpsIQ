@@ -1,6 +1,8 @@
 # Asset inventory — proposed requirements
 
-**Status: DRAFT / UNAPPROVED.** Prepared 2026-10-20. Every asset-specific rule, field, route, acceptance criterion, and scope choice below is a proposal requiring owner approval. No stakeholder decisions or implementation completion are implied.
+**Status: BROADER DRAFT / PARTIAL IMPLEMENTATION.** Originally prepared 2026-10-20. The detailed lifecycle/assignment/history scope below remains proposed. The smaller create/list/detail slice now follows the December 9 owner answers recorded in the review worksheet and the [current API contract](../api/assets.md). Do not treat the broader draft as fully approved or implemented.
+
+**Review update — December 9, 2026:** Blocks 1–4 of the [small-step plan](two-week-build-plan.md) have a [code-reading guide](../learning/asset-inventory-blocks-1-4.md). The owner then authorized continuing from Block 5, confirmed the smaller slice/deferred version and permanent tags, and asked that uncertain decisions be reported. Blocks 5–9 add only the backend register; the frontend remains a placeholder. See the [backend walkthrough](../learning/asset-inventory-blocks-5-9.md) and [verification record](../testing/verification.md) for exact scope and evidence.
 
 ## Purpose and boundaries
 
@@ -16,7 +18,7 @@ Current evidence inspected:
 - At inspection, no asset model or organization lookup endpoints existed; `/assets` was a placeholder. Organization roles are reference data, not authorization.
 - No on-disk `AGENTS.md` was found in the checkout or inspected ancestor directories. Session-supplied instruction: Caveman Full.
 
-This requirements change creates only this document. Ticket assignment/lifecycle work proceeds independently. No application code, migrations, roadmap, shared architecture documents, or ticket requirements are changed here.
+The original October draft created only this document while ticket work proceeded independently. The first December review added documentation only; the subsequent authorized Blocks 5–9 implement the smaller backend slice. Historical inspection notes above describe the original baseline.
 
 Proposed exclusions: SLA, analytics, automation, Power BI, dashboards/KPIs, purchasing, depreciation, warranty tracking, software licenses, consumable quantities, discovery agents, imports/exports, attachments, barcode scanning, ticket-asset links, organization administration, and authenticated audit trails. Assignment history is explicitly deferred for approval in D7; current-state inventory alone does not fulfill the overview's eventual history objective.
 
@@ -100,7 +102,7 @@ Assignment/ownership proposals:
 5. Assigning a user to `in_stock` also moves it to `in_use`, atomically. Reassigning an `in_use` asset leaves state unchanged. Unassigning an `in_use` asset leaves it in shared use; use the status action to return it to stock.
 6. A stock asset with null user remains in stock. While in repair, department/location may change only with null user; assigning a user fails. Retired assets reject all writes.
 7. Status changes preserve department and last recorded location; return/repair/retirement do not infer a destination. Forms must make retained location visible; operators can update location through assignment before retirement.
-8. Reference labels reflect current organization names, not historical snapshots. No authenticated actor, permission enforcement, or complete change history is claimed.
+8. Reference labels reflect current organization names, not historical snapshots. Authentication identifies the operator, but asset history and role-specific asset permissions remain unimplemented. Custody must never be used to infer who performed a change.
 
 All mutation checks and effects form one service-owned transaction with explicit commit; failures roll back all fields. Require `expected_version` for every mutation of an existing asset. Atomically compare version and apply change, using a conditional write or locked row followed by version validation. A stale request returns 409 without changes. Two requests using the same version cannot both succeed.
 
@@ -277,14 +279,14 @@ Use fixed safe messages for conflicts; no submitted values, SQL, constraints, st
 
 Classify known uniqueness/FK conflicts before the generic database-failure path. A reference removed during a request must fail atomically and return a safe validation/conflict result, not partial success. When several errors coexist, no ordering guarantee beyond rejecting malformed bodies first.
 
-Current inspected client supports GET/POST and current CORS allows GET/POST only. Future metadata PATCH requires typed client support and local-origin PATCH preflight support, coordinated with concurrent ticket work. Reuse already-added support where available; do not widen allowed origins or alter ticket contracts. These are implementation dependencies, not changes made by this document.
+The December checkout already supports typed GET/POST/PATCH, credentialed requests, and a CSRF header; CORS allows those methods for configured origins. Reuse that client and protection for future assets rather than adding a parallel fetch implementation. New asset routes must explicitly require the existing current-user dependency, and asset responses must be included in the existing `no-store` policy, which currently names auth/ticket paths. Do not widen allowed origins or alter ticket contracts.
 
 ## Security and privacy constraints
 
 - Synthetic data only: asset identities, serials, notes, departments, users, and locations. No real employee data, devices, addresses, credentials, license keys, or customer records.
-- Authentication and authorization are **not implemented** in the inspected foundation. Existing user/role records do not establish logged-in identity or permissions. Anyone who can reach this development API may invoke its endpoints.
-- Keep use local and isolated. Before shared use or non-synthetic data, separately approve and implement authentication, authorization, retention, and audit requirements, consistent with the roadmap release gate.
-- Do not accept `actor_id`, claim “changed by” identity, or infer operator from asset custodian. This slice provides no authenticated accountability.
+- Authentication is implemented in the December checkout: server-backed sessions, active-user checks, and CSRF/origin checks protect current ticket APIs. Future asset APIs must reuse these protections. Role names still do not enforce different permissions; asset-specific authorization is not implemented.
+- Keep the demo synthetic and privately accessible. NAS hosting is the target; do not publish a public HTTPS site or expose services directly. Before away-from-home access, choose and verify a private access path, firewall behavior, TLS termination if needed, persistent storage, and backup/recovery. Before shared use or non-synthetic data, separately approve and implement role-specific authorization, retention, and audit requirements.
+- Do not accept client-supplied `actor_id` or infer operator from asset custodian. The server can identify the signed-in user, but deferred asset history means this slice must not claim a stored “changed by” audit trail.
 - Minimize reference responses; render notes/names as plain text; no raw HTML. Parameterize queries and bound input/pagination. CORS and hidden UI actions are not authorization.
 - Retired records persist with last department/location and reason; no retention period or erasure process is approved. Do not claim compliance, secure disposal, or production readiness.
 
@@ -331,6 +333,35 @@ No answers are assumed. Proposed defaults below make the draft reviewable; they 
 | D5 | Concurrency and API shape | Required integer version on mutations; dedicated assignment/status actions and metadata PATCH; stale conflicts need reload. Approve pagination/search/error outline and lack of write idempotency keys. |
 | D6 | Organization lookup delivery and synthetic fixtures | Reuse compatible concurrent lookup work if present; otherwise bounded asset-scoped GET options plus synthetic reference fixtures. No organization CRUD/model changes. Coordinate route ownership before implementation. |
 | D7 | Assignment/status history versus first-slice size | Defer history; store current state, update time, retirement reason/time only. Overview's history objective remains unmet until later approved slice. If history is required now, define event fields, read API, retention, and transaction tests before implementation; never invent authenticated actor identity. |
-| D8 | Local-demo release boundary and retained records | Synthetic, isolated local use only; retain retired records indefinitely in demo database. No shared-use permission matrix, real-data retention policy, or security-release approval exists. Those require separate decisions before expanding use. |
+| D8 | NAS demo boundary and retained records | Synthetic-only Docker demo on the owner's NAS; keep access private to the owner's devices and do not publish a public HTTPS site. Confirm private remote-access method, persistent storage, and backup/recovery before relying on it away from home. No shared-use permission matrix or real-data retention policy exists. |
 
 Approval of this draft would authorize requirements direction only; this document does not itself authorize implementation, migration allocation, deployment, commit, or push.
+
+## First four blocks review worksheet
+
+Prepared December 9, 2026.
+
+**Owner answers updated December 9, 2026:** The owner authorized continuing from Block 5 in small checked steps, selected “Use smaller slice; defer version,” and selected “Permanent tag; defer corrections.” These answers approve the six-field first slice and its staging, not the broader lifecycle or all D1–D8 proposals. Blocks 5–9 use the existing draft's seven categories and stock creation as minimal implementation defaults. Full assignment/retirement semantics remain deferred. See the [first-slice API](../api/assets.md) and [integrity walkthrough](../learning/asset-inventory-blocks-5-9.md).
+
+| Decision | Recommended first create/list/detail slice | Later scope / tradeoff | Owner answer |
+| --- | --- | --- | --- |
+| D1 — scope | Individually tagged hardware; keep the seven draft categories. Walk through one laptop example. | No software, quantities, or category administration. | Pending |
+| D2 — fields and tag | Required tag/name/category/department. Optional location/serial only. Keep draft text limits, uppercase immutable unique tag, and non-unique serial. | Defer manufacturer/model/notes and tag correction. | Smaller fields and permanent tags confirmed December 9; other rules use draft defaults. |
+| D3 — ownership | Department means organizational accountability; optional location is independent. New records are unassigned. | Custodian assignment, cross-department custody, shared deployment, and assignment changes wait for Block 17. No inferred department/location. | Pending |
+| D4 — lifecycle | Server creates `in_stock`; no state selector or lifecycle action yet. | Full four-state transition table, custody clearing, and terminal retirement remain pending for Blocks 18–19. | Pending |
+| D5 — API/concurrency | Create, bounded list, detail, and simple literal tag/name search. Keep `limit` 1–100/default 50, nonnegative `offset`, and deterministic `created_at DESC, id DESC` order. | No edit/assignment/status endpoints yet. Add version before the first existing-record mutation in Block 16; no unguarded update interval. Serial search, combined filters, and broader API decisions stay deferred. | Smaller slice and deferred version confirmed December 9; later mutation contract pending. |
+| D6 — lookup source | No general organization lookups exist now. Propose authenticated asset-scoped department/location GET options, returning minimal `id`/`name` summaries with bounded paging/search. Use explicitly prepared synthetic reference rows. | No implicit department creation or UUID entry. Do not reuse the ticket user endpoint as a department source. User lookup waits for assignment. Prepare a small opt-in fixture path when implementing lookups; never automatic production seeding. | Pending |
+| D7 — history | Defer asset change history for the first slice. | Authentication already exists, but that does not create an asset audit log. Define events and actor storage only if later approved. | Pending |
+| D8 — boundary | Synthetic demo hosted in Docker on the owner's always-on UGREEN DXP4800 Pro; private laptop access from away, no public website. | Keep synthetic records only. Private access method, NAS runtime, persistent storage, and backup/recovery need implementation/review. Shared use and real data remain out of scope. Retired-record retention stays part of the later retirement decision. | UGREEN DXP4800 Pro and Docker target confirmed; private-only access approved. Installed UGOS version and private access method pending. |
+
+### Proposed first-slice boundary
+
+Only the six form fields above plus server-managed `id`, `created_at`, and initial `status` are needed for the first record. The broader dictionary is a future target, not an instruction to add every column at Block 7. Custody, update/version, retirement fields, and their related constraints arrive with their owning later blocks; `assigned_user_id` need not exist to keep first records unassigned. Adding each later field still requires a reviewed migration following the then-current head. No revision number is reserved.
+
+This is a proposed staging adjustment to the original dictionary and AI-01, which described version 1 from creation. Under this smaller plan, version is introduced in Block 16 before any existing-record update API, with existing rows initialized safely then. Full AI-01–12 remain future criteria; do not claim them all complete when create/list/detail works.
+
+The first-slice done checks are: valid create persists and survives a new request/reload; tag normalization and duplicate rejection work in PostgreSQL; invalid fields/references fail without a partial record; list/search/detail return real data and safe minimal reference labels; missing detail returns 404; paging is bounded; auth/CSRF and usable loading/empty/error states work. A timeout after create requires checking for the tag before retrying. PostgreSQL integration will verify persistence and constraints; SQLite is not a substitute.
+
+Department selection is required, so D6 and synthetic reference availability are dependencies of a usable form. Block 14 wires selectors, but Blocks 12–13 must not be called a complete workflow while those controls are absent. Empty department results block creation with an explanation; lookup failure offers retry, never fabricated choices.
+
+**Gate status:** The December 9 follow-up authorizes the small backend create/list/detail implementation. The two concrete field/tag/staging questions were answered before migration work. Full lifecycle, assignment semantics, retirement, advanced filters, and lookup/fixture delivery remain later decisions; no broad draft approval is claimed.

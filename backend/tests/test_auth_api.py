@@ -22,6 +22,9 @@ from app.db.session import get_db
         ("PATCH", f"/tickets/{uuid4()}/assignment"),
         ("PATCH", f"/tickets/{uuid4()}/status"),
         ("GET", "/auth/me"),
+        ("GET", "/assets"),
+        ("POST", "/assets"),
+        ("GET", f"/assets/{uuid4()}"),
     ],
 )
 def test_anonymous_business_requests_fail_closed(anonymous_client, method, path):

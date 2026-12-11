@@ -34,7 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(
         title="OpsIQ API",
-        description="Business operations API for ticket intake, assignment, and lifecycle changes.",
+        description="Business operations API for service tickets and asset inventory.",
         version="0.1.0",
         lifespan=lifespan,
     )
@@ -54,7 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         start = time.perf_counter()
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
-        if request.url.path.startswith(("/api/v1/auth", "/api/v1/tickets")):
+        if request.url.path.startswith(("/api/v1/auth", "/api/v1/tickets", "/api/v1/assets")):
             response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         logger.info(
