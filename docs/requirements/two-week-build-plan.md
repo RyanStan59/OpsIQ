@@ -1,42 +1,71 @@
-# Two-week build plan: asset inventory
+# Small-step plan: first asset inventory slice
 
-**Target:** deliver a small, persistent asset register in ten working days, using synthetic data only. Authentication and ticket workflows are already implemented. Keep this work local/demo-ready; role-specific permissions and production release work are separate gates.
+**Goal:** add a useful, persistent asset register while learning how each layer works. Plan for roughly 16–20 focused sessions of 30–75 minutes; stretch schedule as needed. This is a sequence, not a deadline.
 
-The detailed asset requirements in [asset-inventory.md](asset-inventory.md) are still a draft. This plan assumes its proposed defaults. Confirm or adjust the open decisions there before building the migration, especially D1–D6. D7 proposes deferring asset history; D8 keeps the demo synthetic and local.
+The existing [asset requirements](asset-inventory.md) are still a draft. Its proposed defaults are starting points, not approved decisions. Use the first blocks to understand and settle scope. Build with synthetic data only. Do not add real records or share the app until permission and deployment work is done.
 
-## Week 1 — settle contract, then build backend
+## Working rhythm
 
-| Day | Work | Done when |
+For each block:
+
+1. State one goal and name the files likely involved.
+2. Explain the concept before changing code.
+3. Make one small change that can be reviewed on its own.
+4. Run the narrow check for that change and explain the result.
+5. Pause for questions before moving to the next block.
+
+Keep a short learning note: what changed, which layer owns it, what failed, and how you checked it. Avoid generating the whole feature in one pass.
+
+## Blocks 1–4: understand the problem and agree on behavior
+
+| Block | Goal | Checkpoint |
 | --- | --- | --- |
-| 1 | Confirm categories, required fields, tag rules, department/user/location meanings, lifecycle transitions, version conflicts, lookup source, and history scope. Update the requirements draft with decisions. | No unresolved decision blocks the first slice. Lookup source and migration ownership are clear. |
-| 2 | Add `Asset` model and Alembic migration after current head `0004`. Add database constraints and indexes for canonical unique tags, valid category/state, references, custody, retirement fields, and positive version. | Fresh upgrade works; existing ticket/auth tables remain unchanged; Alembic model check is clean. |
-| 3 | Add API schemas and service for create, list, detail, and bounded search/filter. Validate and normalize tags in both API and database. | Real PostgreSQL tests cover valid create/read, duplicate tags, bad fields, filters, ordering, and reference FKs. |
-| 4 | Add assignment, status, and retirement actions. Apply state transitions and `expected_version` checks atomically. Lock/recheck user activity when assigning. | Tests prove valid transitions, invalid transitions, stale-version conflicts, retirement rules, and rollback behavior. |
-| 5 | Add `/api/v1/assets` routes and API docs. Add only the organization lookup endpoint(s) chosen on Day 1; do not add broad organization CRUD. | Endpoint contracts match schemas; errors use shared envelope; routes are authenticated; backend checks pass. |
+| 1. Trace an existing ticket | Follow one read or write from React page → API client → FastAPI route → service → SQLAlchemy model/database. Inspect only; write a small map. | You can explain where validation, business rules, and persistence live. |
+| 2. Explore the asset placeholder | Find `/assets` route, navigation entry, existing shared UI states, and ticket patterns. List what can be reused. | Short file map; no code changes. |
+| 3. Choose the first user workflow | Define one synthetic story: add laptop → find it → view its details. Choose required fields and what “done” means. | One short workflow and field list. Defer advanced filters and reports. |
+| 4. Resolve draft decisions | Review D1–D8 in `asset-inventory.md`. Start with proposed defaults for hardware categories, tag rules, owner/custodian meaning, lifecycle, lookup source, and deferring history. Adjust only where product needs differ. | Record decisions in the requirements draft. No unresolved choice blocks the first create/list/view slice. |
 
-## Week 2 — build usable UI and verify full flow
+## Blocks 5–9: shape and build the smallest backend slice
 
-| Day | Work | Done when |
+| Block | Goal | Checkpoint |
 | --- | --- | --- |
-| 6 | Replace `/assets` placeholder with persisted list and search/filter controls. Add typed API calls and TanStack Query keys. | Page distinguishes empty inventory from no matches and handles loading, error, retry, and paging. |
-| 7 | Add create form and asset detail route. Show tag, category, department, custodian, location, status, and update time. | Create persists through API; duplicate tag preserves form and explains conflict; refresh retains data. |
-| 8 | Add assignment and lifecycle actions for stock, in-use, repair, and retirement. Make custody-clearing effects visible before save. | UI offers valid actions only; retired assets are read-only; stale version prompts reload/review. |
-| 9 | Add frontend/backend regression coverage; check keyboard use, labels, narrow layout, request errors, and session behavior. Fix issues found. | Frontend tests and all existing ticket/auth checks pass; PostgreSQL tests run against disposable DB. |
-| 10 | Walk synthetic asset through create → assign → repair → stock → shared use → retire. Refresh between steps. Update API/architecture/roadmap docs and verification record. | End-to-end local smoke passes; migration/model parity is clean; no demo data or fake metrics presented as real. |
+| 5. Sketch API examples | Write example create, read, and list JSON. Choose only fields needed for first workflow. | Example requests/responses agree with field rules. |
+| 6. Design data integrity | Decide which rules belong in Pydantic/API validation and which must also be database constraints: canonical unique tag, valid category/state, required department, references. | Constraint list reviewed before migration. |
+| 7. Add model and migration | Add one Asset model and next Alembic migration after current head. Add only the agreed columns, indexes, and constraints. | Migration upgrades on disposable PostgreSQL; model parity check passes. |
+| 8. Add create service and endpoint | Implement one service operation and one `POST /api/v1/assets` route. Keep transaction ownership in service layer. | API test covers valid create and invalid/duplicate tag. |
+| 9. Add list/detail reads | Implement paginated list and detail. Add simple tag/name search only if first workflow needs it. | Tests cover ordering, bounds, empty result, and missing asset. |
 
-## Suggested implementation files
+## Blocks 10–15: connect a complete UI workflow
 
-- Backend: `backend/app/models/asset.py`, `schemas/assets.py`, `services/assets.py`, `api/v1/assets.py`, plus migration `0005_assets.py` (confirm actual Alembic head first).
-- Tests: focused API/service tests and PostgreSQL integration tests for constraints, transactions, and two-session version conflicts.
-- Frontend: asset API types/client helpers, `frontend/src/pages/assets.tsx`, and focused list/form/detail components and tests. Reuse existing loading/error/empty UI and route shell.
-- Docs: `docs/api/assets.md`, then update the roadmap and verification record when implementation is complete.
+| Block | Goal | Checkpoint |
+| --- | --- | --- |
+| 10. Add typed frontend contracts | Add TypeScript types and small API helpers for asset create/list/detail. | Types mirror backend responses; no `any` added. |
+| 11. Replace placeholder with list | Render persisted assets using existing loading, error, retry, and empty states. | Refresh page; data still comes from API and no fake rows appear. |
+| 12. Add create form | Add labeled fields for the agreed minimum. Handle pending, validation, and duplicate-tag errors. | Successful submit creates one record; failed submit preserves user input. |
+| 13. Add detail view | Show persisted fields for one asset at `/assets/:assetId`. | Direct navigation and refresh load correct asset. |
+| 14. Add reference selectors | Add only department/user/location lookups chosen in Block 4. Explain where options come from. | Empty or failed lookups show clear state; no fake choices or UUID typing. |
+| 15. Review first slice | Walk create → list → detail; check keyboard labels, narrow layout, and errors. | First asset workflow is complete and understandable before lifecycle scope grows. |
 
-## Keep scope under control
+## Blocks 16–20: add operations safely
 
-Build one complete asset path before adding breadth: create and find an asset, then assign/change state, then retire. Defer dashboards, KPIs, CSV import/export, warranties, purchasing, attachments, barcode scanning, ticket links, organization administration, and asset history unless a decision explicitly brings one into scope.
+| Block | Goal | Checkpoint |
+| --- | --- | --- |
+| 16. Add version field | Add version to asset and require expected version on existing-record changes. | Two writes from same version cannot both succeed in PostgreSQL. |
+| 17. Add assignment | Add one assignment operation for owner department, optional custodian, and location. Check user is active inside transaction. | Tests cover valid, inactive, missing, and stale assignment. |
+| 18. Add state transitions | Add only approved transitions one at a time; make custody-clearing effects explicit. | Backend rejects invalid transitions; valid updates commit atomically. |
+| 19. Add retirement | Require confirmation and reason; retired asset remains readable and rejects writes. | Tests cover missing reason, success, and immutable retired record. |
+| 20. Verify and document | Run backend/frontend checks, PostgreSQL integration tests, and synthetic browser smoke flow. Update API docs, roadmap, and verification notes. | Tests pass; migration/model parity is clean; no unsupported benefit claims. |
 
-If schedule slips, cut advanced filters and visual polish first. Keep database constraints, transaction/concurrency handling, authenticated routes, and tests; they protect asset integrity.
+Blocks 16–20 can become later work if first create/list/detail takes the full two weeks. Ship a complete small workflow before expanding it.
 
-## Before shared use or real data
+## Files likely involved
 
-Authentication currently identifies users but gives every provisioned active user the same ticket capabilities. Before adding real records or sharing this app, define and enforce a role/permission matrix, test authorization on every business route, and complete deployment, backup, recovery, and data-retention review. Do not treat sign-in alone as permission enforcement.
+- Backend: `backend/app/models/asset.py`, `backend/app/schemas/assets.py`, `backend/app/services/assets.py`, `backend/app/api/v1/assets.py`, and next Alembic migration.
+- Frontend: asset types/API helpers, `frontend/src/pages/assets.tsx`, focused asset components and tests, route wiring only if existing route does not cover it.
+- Docs/tests: `docs/api/assets.md`, requirements, focused API/service tests, and PostgreSQL tests for constraints and concurrency.
+
+Follow repository conventions and inspect nearby files before choosing exact names. Keep each commit small and explain its behavior.
+
+## Later gates
+
+Role names currently grant no different permissions. Define and test role-specific authorization before shared use or real data. NAS deployment, backups, recovery, TLS, and external access are separate deployment work; do not mix them into the first asset workflow. Analytics, CSV import, SLA automation, and Power BI come after reliable operational data exists.
