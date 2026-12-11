@@ -108,4 +108,4 @@ def test_downgrade_refuses_to_erase_authenticated_history(migration_db):
             db.scalar(text("SELECT actor_user_id FROM ticket_history WHERE id=:id"), {"id": legacy})
             is None
         )
-        assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
+        assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0005"

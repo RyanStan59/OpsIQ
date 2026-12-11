@@ -25,7 +25,8 @@ This project demonstrates requirements analysis, relational modeling, API design
 | Ticket creation and paginated listing with safe validation | KPIs, analytics, exports, Power BI |
 | Active-user assignment, approved status transitions, authenticated history attribution | |
 | Login, server-side sessions, CSRF/origin checks, and ticket API protection | |
-| Organization and ticket models with Alembic migrations | |
+| Organization, ticket, and asset models with Alembic migrations | |
+| Asset create/list/detail API with tag/name search (backend only) | Asset forms, selectors, assignment, and lifecycle |
 | Compose, lockfiles, tests, lint, type checks, CI definition | Production deployment and security hardening |
 
 ### Technology stack
@@ -37,6 +38,8 @@ This project demonstrates requirements analysis, relational modeling, API design
 - **Development:** Node.js 24 LTS, npm, uv, Docker Desktop and Compose v2+.
 
 Exact frontend versions are in `frontend/package-lock.json`; Python dependencies are pinned across platforms in `backend/uv.lock`. Use `npm ci` and `uv sync --frozen` for reproducible installs.
+
+The first asset backend slice is documented in [Asset API](docs/api/assets.md). Follow the [Blocks 5–9 code walkthrough](docs/learning/asset-inventory-blocks-5-9.md) for a small review of validation, storage, and transactions. `/assets` in the frontend remains a placeholder; no asset editing or lifecycle operations are available yet.
 
 ## Architecture
 

@@ -2,7 +2,7 @@
 
 **Goal:** add a useful, persistent asset register while learning how each layer works. Plan for roughly 16–20 focused sessions of 30–75 minutes; stretch schedule as needed. This is a sequence, not a deadline.
 
-The existing [asset requirements](asset-inventory.md) are still a draft. Its proposed defaults are starting points, not approved decisions. Use the first blocks to understand and settle scope. Build with synthetic data only. Do not add real records or share the app until permission and deployment work is done.
+The existing [asset requirements](asset-inventory.md) are still a draft. Its proposed defaults are starting points, not approved decisions. Use the first blocks to understand and settle scope. Build with synthetic data only. Target an always-on NAS Docker demo with private-only laptop access; do not publish a public HTTPS site or add real records.
 
 ## Working rhythm
 
@@ -22,7 +22,7 @@ Keep a short learning note: what changed, which layer owns it, what failed, and 
 | --- | --- | --- |
 | 1. Trace an existing ticket | Follow one read or write from React page → API client → FastAPI route → service → SQLAlchemy model/database. Inspect only; write a small map. | You can explain where validation, business rules, and persistence live. |
 | 2. Explore the asset placeholder | Find `/assets` route, navigation entry, existing shared UI states, and ticket patterns. List what can be reused. | Short file map; no code changes. |
-| 3. Choose the first user workflow | Define one synthetic story: add laptop → find it → view its details. Choose required fields and what “done” means. | One short workflow and field list. Defer advanced filters and reports. |
+| 3. Choose the first user workflow | Define one synthetic story: add laptop → find it → view its details. Target the always-on NAS Docker demo; laptop access from away stays private. Choose required fields and what “done” means. | One short workflow and field list. Defer advanced filters and reports. NAS model/runtime and private access method become deployment prerequisites. |
 | 4. Resolve draft decisions | Review D1–D8 in `asset-inventory.md`. Start with proposed defaults for hardware categories, tag rules, owner/custodian meaning, lifecycle, lookup source, and deferring history. Adjust only where product needs differ. | Record decisions in the requirements draft. No unresolved choice blocks the first create/list/view slice. |
 
 ## Blocks 5–9: shape and build the smallest backend slice
@@ -68,4 +68,14 @@ Follow repository conventions and inspect nearby files before choosing exact nam
 
 ## Later gates
 
-Role names currently grant no different permissions. Define and test role-specific authorization before shared use or real data. NAS deployment, backups, recovery, TLS, and external access are separate deployment work; do not mix them into the first asset workflow. Analytics, CSV import, SLA automation, and Power BI come after reliable operational data exists.
+Role names currently grant no different permissions. Define and test role-specific authorization before shared use or real data. Add small NAS deployment blocks before relying on remote access: select the runtime for the NAS model, replace the local development Compose setup, restrict access to the owner's devices, and verify persistence, backups, and recovery. Public hosting remains out of scope. Analytics, CSV import, SLA automation, and Power BI come after reliable operational data exists.
+
+### NAS demo track
+
+Do these in small steps before relying on away-from-home access. The owner has a UGREEN DXP4800 Pro, wants Docker, and approved private-only laptop access with no public website. UGREEN lists DXP models as Docker-capable AMD64 systems; confirm installed UGOS version and Docker app.
+
+1. Confirm installed UGOS version and Docker app. DXP4800 Pro is an AMD64 DXP model; verify available Compose Project features in its installed version.
+2. Confirm a private remote-access path for the owner's laptop; do not configure public port forwarding.
+3. Make a separate NAS runtime Compose setup. Current `docker-compose.yml` is local development: it mounts source folders, enables reload/dev servers, and binds ports to localhost. NAS runtime needs built app images, restart behavior, secrets stored on NAS, and PostgreSQL on persistent storage.
+4. Deploy synthetic data only. Check access from the laptop away from home and verify records survive container and NAS restarts.
+5. Create a database backup and test restoring it before relying on the demo.

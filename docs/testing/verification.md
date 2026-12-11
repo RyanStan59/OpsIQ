@@ -1,6 +1,26 @@
 # Verification record
 
-## Current status (October 27, 2026)
+## Asset backend blocks 5-9 (December 9, 2026)
+
+The owner authorized continuing from Block 5 in small checked steps and explicitly selected the smaller six-field slice, deferred version, and permanent tags. Implemented only create/list/detail with tag/name search. The frontend remains a placeholder. No assignment, editing, retirement, asset history, or organization lookup delivery is claimed.
+
+| Check | Command / coverage | Result |
+| --- | --- | --- |
+| Focused API checks | `python -m pytest tests/test_assets_api.py tests/test_health.py tests/test_auth_api.py -q --tb=short` | Initial pass: 59 tests; one further failure-path case added and included in the full run |
+| PostgreSQL migration/parity | `python -m alembic upgrade head`; `python -m alembic check` | Head `0005`, no pending model operations |
+| Focused PostgreSQL checks | `python -m pytest tests/test_assets_database.py tests/test_asset_migration.py tests/test_auth_migrations.py -q --tb=short` | Initial pass: 24 tests; two reference-deletion cases added and included in the full run |
+| Full project checks | `powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1 check`, with isolated PostgreSQL settings and `TEST_DATABASE_URL` | Passed: Ruff lint/format (52 files), mypy (34 source files), all 175 backend tests with no skips, ESLint, Prettier, all 37 frontend tests, TypeScript build, Vite production build |
+| Documentation | Parse API JSON examples against real schemas; local links; `git diff --check` | Passed |
+
+Integration used a fresh, owned native **PostgreSQL 17.6** cluster at loopback `127.0.0.1:55441`, database `opsiq_asset_test`. The throwaway synthetic cluster used local trust authentication; it is not deployment configuration. Existing application databases were untouched. PostgreSQL 18 remains the configured CI/Compose version; neither a new CI run nor Compose startup is claimed here. No SQLite was used. The temporary test server was stopped after verification.
+
+Tests cover real current-user/CSRF checks on assets, minimal reference responses, normalized duplicate rejection, two independent connections competing for one tag, fresh-connection reads, reference deletion after a cached read, actual asset FK deletion restrictions, invalid direct database writes, case-insensitive literal search, pagination/counts/order, and safe error envelopes. API unit tests use explicit mocks; they are not presented as persistence evidence.
+
+The asset migration test owns a separate randomly named database, seeds organization/profile/credential/session/ticket/attributed-history rows at `0004`, upgrades to head, saves an asset, downgrades only to `0004`, then reapplies. It compares existing rows before/after and checks model parity. The existing authentication tests still prove full blank/legacy round trips and refusal to erase attributed history. Downgrading `0005` deletes asset rows and is tested only on disposable data; no rollback was performed on an application database.
+
+Files prepared for review: new asset model, schema, service, router, migration, and three focused test modules. Small existing-code changes register the model/router, include assets in `no-store`, and extend OpenAPI/security/head expectations. README, requirements, API examples, and learning notes document the actual subset. The pre-existing local build-plan edits are preserved. No frontend code, dependency files, old migrations, or ticket behavior changed. At the time this verification was recorded, no commit, push, deployment, or PR had been made.
+
+## Previous status (October 27, 2026)
 
 - Before this documentation refresh, local `main` was clean and matched `origin/main` at commit `428d81710aec476b5a0fef27265f2081b44c0611`.
 - GitHub Actions run [#2](https://github.com/RyanStan59/OpsIQ/actions/runs/39688734048), on that commit, completed successfully for both backend and frontend. Backend CI brought up PostgreSQL 18, passed Alembic upgrade/parity checks and the full pytest suite, then passed downgrade-to-base and upgrade-to-head. Frontend lint, formatting, typecheck, tests, and production build all passed.

@@ -60,8 +60,12 @@ def test_openapi_lists_health_and_ticket_operations(client):
         "/api/v1/tickets/{ticket_id}/assignment",
         "/api/v1/tickets/{ticket_id}/status",
         "/api/v1/tickets/{ticket_id}/history",
+        "/api/v1/assets",
+        "/api/v1/assets/{asset_id}",
     }
     assert set(paths["/api/v1/tickets"]) == {"get", "post"}
+    assert set(paths["/api/v1/assets"]) == {"get", "post"}
+    assert set(paths["/api/v1/assets/{asset_id}"]) == {"get"}
 
 
 def test_local_cors_allows_ticket_creation(client):
